@@ -1,6 +1,8 @@
 use base64::prelude::*;
 use serde::Deserialize;
+use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::{Child, Command};
@@ -23,8 +25,8 @@ pub struct PlaybackEngine {
 
 impl PlaybackEngine {
     pub fn new() -> Self {
-        let runtime_dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
-        let mpv_socket_path = PathBuf::from(runtime_dir).join("tidal-mpv.sock");
+        let runtime_dir = crate::ipc::default_runtime_dir();
+        let mpv_socket_path = runtime_dir.join("tidal-mpv.sock");
         Self {
             mpv_socket_path,
             mpv_process: None,
@@ -63,13 +65,22 @@ impl PlaybackEngine {
                 Err("No stream URLs found in BTS manifest".to_string())
             }
         } else if manifest_mime == "application/dash+xml" {
-            // For DASH, write temporary MPD or pipe to mpv
-            let runtime_dir =
-                std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
+            // For DASH, write temporary MPD into a verified private directory (0600, O_NOFOLLOW)
+            let runtime_dir = crate::ipc::default_runtime_dir();
+            crate::ipc::ensure_private_dir(&runtime_dir)
+                .map_err(|e| format!("Failed to prepare MPD directory: {e}"))?;
             // A separate probe process must not overwrite the daemon's active MPD.
-            let mpd_path =
-                PathBuf::from(runtime_dir).join(format!("tidal-stream-{}.mpd", std::process::id()));
-            std::fs::write(&mpd_path, decoded).map_err(|e| format!("Failed to write MPD: {e}"))?;
+            let mpd_path = runtime_dir.join(format!("tidal-stream-{}.mpd", std::process::id()));
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .custom_flags(libc::O_NOFOLLOW)
+                .open(&mpd_path)
+                .map_err(|e| format!("Failed to open MPD: {e}"))?;
+            file.write_all(&decoded)
+                .map_err(|e| format!("Failed to write MPD: {e}"))?;
             Ok((
                 mpd_path.to_string_lossy().to_string(),
                 "application/dash+xml".to_string(),

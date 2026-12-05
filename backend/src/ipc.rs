@@ -1,12 +1,12 @@
 use crate::api::{cached_cover_file_url, Playlist, TrackItem};
 use crate::cast::CastDevice;
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, Read, Write};
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -275,10 +275,10 @@ pub fn read_bounded_line<R: BufRead>(
     Ok(Some(read))
 }
 
-fn default_socket_path() -> PathBuf {
+pub(crate) fn default_runtime_dir() -> PathBuf {
     if let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR") {
         if !runtime_dir.is_empty() {
-            return PathBuf::from(runtime_dir).join("tidal.sock");
+            return PathBuf::from(runtime_dir);
         }
     }
     let state_dir = std::env::var_os("XDG_STATE_HOME")
@@ -287,7 +287,44 @@ fn default_socket_path() -> PathBuf {
         .unwrap_or_else(|| {
             PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/state")
         });
-    state_dir.join("tidal").join("tidal.sock")
+    state_dir.join("tidal")
+}
+
+/// Ensures `dir` exists as a non-symlink directory owned by the current user and
+/// enforces mode `0700` via an `O_DIRECTORY | O_NOFOLLOW` file descriptor.
+pub(crate) fn ensure_private_dir(dir: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(dir) {
+        Ok(meta) => {
+            if meta.file_type().is_symlink() || !meta.is_dir() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Refusing to use symlink or non-directory as private directory",
+                ));
+            }
+        }
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            fs::create_dir_all(dir)?;
+        }
+        Err(err) => return Err(err),
+    }
+
+    let handle = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
+        .open(dir)?;
+    let meta = handle.metadata()?;
+    if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "Private directory is not owned by the daemon user",
+        ));
+    }
+    handle.set_permissions(fs::Permissions::from_mode(0o700))?;
+    Ok(())
+}
+
+fn default_socket_path() -> PathBuf {
+    default_runtime_dir().join("tidal.sock")
 }
 
 impl IpcServer {
@@ -331,17 +368,18 @@ impl IpcServer {
     }
 
     pub fn bind(&self) -> std::io::Result<UnixListener> {
-        if let Some(parent) = self.socket_path.parent() {
-            fs::create_dir_all(parent)?;
-            let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o700));
-        }
+        let parent = self.socket_path.parent().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "IPC socket path has no parent")
+        })?;
+        ensure_private_dir(parent)?;
         if let Ok(meta) = fs::symlink_metadata(&self.socket_path) {
-            if !meta.file_type().is_symlink() {
-                let _ = fs::remove_file(&self.socket_path);
+            let euid = unsafe { libc::geteuid() };
+            if meta.file_type().is_socket() && meta.uid() == euid {
+                fs::remove_file(&self.socket_path)?;
             } else {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    "Refusing to bind IPC socket over symlink",
+                    "Refusing to overwrite non-socket or foreign file at IPC socket path",
                 ));
             }
         }
@@ -644,12 +682,37 @@ mod tests {
         drop(peer);
         drop(_client);
         drop(listener);
+
+        // Stale socket owned by current user can be rebound cleanly
+        let listener2 = server.bind().expect("rebind over stale user-owned socket");
+        drop(listener2);
+        fs::remove_file(&sock_path).unwrap();
+
+        // Refuses to bind over or delete a regular file
+        fs::write(&sock_path, b"keep-me").unwrap();
+        assert!(server.bind().is_err());
+        assert_eq!(fs::read(&sock_path).unwrap(), b"keep-me");
         fs::remove_file(&sock_path).unwrap();
 
         // Refuses to bind over a symlink
         std::os::unix::fs::symlink("/dev/null", &sock_path).unwrap();
         assert!(server.bind().is_err());
         fs::remove_file(&sock_path).unwrap();
+
+        // Refuses to follow a symlinked parent directory or change its mode
+        let target_dir = std::env::temp_dir().join(format!("tidal-ipc-target-{}", std::process::id()));
+        let link_parent = std::env::temp_dir().join(format!("tidal-ipc-link-{}", std::process::id()));
+        fs::create_dir_all(&target_dir).unwrap();
+        fs::set_permissions(&target_dir, fs::Permissions::from_mode(0o755)).unwrap();
+        std::os::unix::fs::symlink(&target_dir, &link_parent).unwrap();
+        let bad_server = IpcServer::with_path(link_parent.join("tidal.sock"));
+        assert!(bad_server.bind().is_err());
+        assert_eq!(
+            fs::metadata(&target_dir).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        fs::remove_file(&link_parent).unwrap();
+        fs::remove_dir(&target_dir).unwrap();
         fs::remove_dir(&dir).unwrap();
     }
 

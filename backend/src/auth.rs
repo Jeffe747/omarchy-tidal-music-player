@@ -1,11 +1,12 @@
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 
 const AUTH_URL: &str = "https://auth.tidal.com/v1/oauth2/device_authorization";
 const FALLBACK_AUTH_URL: &str = "https://auth.tidal.com/v1/oauth2/device/authorization";
@@ -174,18 +175,40 @@ impl AuthManager {
 
     pub fn save_session(&self, session: &Session) -> std::io::Result<()> {
         let path = Self::session_file_path();
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-            #[cfg(unix)]
-            {
-                let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o700));
-            }
-        }
+        let parent = path.parent().ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::InvalidInput, "Session path has no parent")
+        })?;
+        crate::ipc::ensure_private_dir(parent)?;
         let json = serde_json::to_string_pretty(session)?;
-        fs::write(&path, json)?;
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp_path = parent.join(format!(
+            ".session.tmp.{}.{}",
+            std::process::id(),
+            nonce
+        ));
+        let mut opts = OpenOptions::new();
+        opts.write(true).create_new(true);
         #[cfg(unix)]
         {
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+            opts.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+        }
+        let mut file = opts.open(&tmp_path)?;
+        if let Err(err) = file.write_all(json.as_bytes()).and_then(|_| file.sync_all()) {
+            drop(file);
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err);
+        }
+        drop(file);
+        #[cfg(unix)]
+        {
+            fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600))?;
+        }
+        if let Err(err) = fs::rename(&tmp_path, &path) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err);
         }
         Ok(())
     }
