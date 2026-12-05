@@ -32,6 +32,7 @@ pub struct RegisteredStream {
     pub stream_url: String,
     pub mime_type: String,
     pub receiver_ip: String,
+    pub revoked: Arc<AtomicBool>,
 }
 
 pub struct StreamProxy {
@@ -182,9 +183,13 @@ impl StreamProxy {
             stream_url,
             mime_type,
             receiver_ip: receiver_ip.to_string(),
+            revoked: Arc::new(AtomicBool::new(false)),
         };
         if let Ok(mut streams) = self.streams.lock() {
             // Revoke any previously active stream capability immediately on track transition
+            for existing in streams.values() {
+                existing.revoked.store(true, Ordering::Release);
+            }
             streams.clear();
             streams.insert(token.clone(), registered);
         }
@@ -193,6 +198,9 @@ impl StreamProxy {
 
     pub fn clear_streams(&self) {
         if let Ok(mut streams) = self.streams.lock() {
+            for existing in streams.values() {
+                existing.revoked.store(true, Ordering::Release);
+            }
             streams.clear();
         }
     }
@@ -301,6 +309,7 @@ impl StreamProxy {
 
     pub fn stop(&self) {
         self.shutdown.store(true, Ordering::Relaxed);
+        self.clear_streams();
     }
 }
 
@@ -522,6 +531,12 @@ fn handle_http_client(
     }
     headers.push_str("\r\n");
 
+    let revoked = Arc::clone(&stream_info.revoked);
+    if revoked.load(Ordering::Acquire) {
+        let _ = stream.shutdown(std::net::Shutdown::Both);
+        return;
+    }
+
     if stream.write_all(headers.as_bytes()).is_err() {
         return;
     }
@@ -534,9 +549,17 @@ fn handle_http_client(
     let mut reader = resp.into_reader();
     let mut chunk = [0u8; 16384];
     loop {
+        if revoked.load(Ordering::Acquire) {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+            return;
+        }
         match reader.read(&mut chunk) {
             Ok(0) => break,
             Ok(read_bytes) => {
+                if revoked.load(Ordering::Acquire) {
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                    return;
+                }
                 if stream.write_all(&chunk[..read_bytes]).is_err() {
                     break;
                 }
@@ -735,5 +758,88 @@ mod tests {
         assert_eq!(suppressed, 2);
         assert_eq!(should_log_rejection(&mut last_log, &mut suppressed, start + Duration::from_secs(60), cooldown), Some(2));
         assert_eq!(suppressed, 0);
+    }
+
+    #[test]
+    fn test_stream_revocation_aborts_active_worker() {
+        let upstream = TcpListener::bind("127.0.0.1:0").unwrap();
+        let upstream_port = upstream.local_addr().unwrap().port();
+        let upstream_stop = Arc::new(AtomicBool::new(false));
+        let upstream_stop_flag = Arc::clone(&upstream_stop);
+
+        let upstream_thread = thread::spawn(move || {
+            if let Ok((mut conn, _)) = upstream.accept() {
+                let mut req_buf = [0u8; 1024];
+                let _ = conn.read(&mut req_buf);
+                let _ = conn.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: audio/flac\r\nConnection: close\r\n\r\n",
+                );
+                let payload = [0x5Au8; 4096];
+                while !upstream_stop_flag.load(Ordering::Relaxed) {
+                    if conn.write_all(&payload).is_err() {
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(15));
+                }
+            }
+        });
+
+        let proxy = Arc::new(StreamProxy::new().expect("Failed to create StreamProxy"));
+        let port = proxy.port();
+        Arc::clone(&proxy).start();
+
+        let stream_url = proxy.register_stream(
+            42,
+            format!("http://127.0.0.1:{upstream_port}/audio.flac"),
+            "audio/flac".into(),
+            "127.0.0.1",
+        );
+        let path = stream_url
+            .split(&format!(":{port}"))
+            .nth(1)
+            .expect("Expected stream path");
+
+        let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        client
+            .write_all(format!("GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").as_bytes())
+            .unwrap();
+
+        // Confirm active streaming has started
+        let mut buf = [0u8; 4096];
+        let first_read = client.read(&mut buf).unwrap();
+        assert!(first_read > 0);
+        assert!(String::from_utf8_lossy(&buf[..first_read]).contains("200 OK"));
+
+        // Revoke active streams (disconnect / receiver switch)
+        proxy.clear_streams();
+
+        // Active worker must abort promptly so client hits EOF/error
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut closed = false;
+        while Instant::now() < deadline {
+            match client.read(&mut buf) {
+                Ok(0) | Err(_) => {
+                    closed = true;
+                    break;
+                }
+                Ok(_) => continue,
+            }
+        }
+        assert!(closed, "Active stream client must be disconnected after revocation");
+
+        for _ in 0..50 {
+            if proxy.active_workers() == 0 {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(proxy.active_workers(), 0);
+
+        upstream_stop.store(true, Ordering::Relaxed);
+        proxy.stop();
+        let _ = upstream_thread.join();
     }
 }
