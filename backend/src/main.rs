@@ -216,16 +216,44 @@ fn load_quality_preference() -> String {
         .filter(|q| ["HI_RES_LOSSLESS", "LOSSLESS", "HIGH"].contains(&q.as_str()))
         .unwrap_or_else(|| "LOSSLESS".into())
 }
-fn save_quality_preference(quality: &str) -> Result<(), String> {
-    let path = settings_path();
+fn save_quality_preference_to(path: &std::path::Path, quality: &str) -> Result<(), String> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+
     let parent = path.parent().ok_or("Invalid settings path")?;
     crate::ipc::ensure_private_dir(parent).map_err(|e| e.to_string())?;
-    std::fs::write(
-        path,
-        serde_json::to_vec(&serde_json::json!({"audio_quality": quality}))
-            .map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
+    let payload = serde_json::to_vec(&serde_json::json!({"audio_quality": quality}))
+        .map_err(|e| e.to_string())?;
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = parent.join(format!(
+        ".settings.tmp.{}.{}",
+        std::process::id(),
+        nonce
+    ));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&tmp_path)
+        .map_err(|e| e.to_string())?;
+    if let Err(err) = file.write_all(&payload).and_then(|_| file.sync_all()) {
+        drop(file);
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(err.to_string());
+    }
+    drop(file);
+    std::fs::rename(&tmp_path, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp_path);
+        e.to_string()
+    })
+}
+
+fn save_quality_preference(quality: &str) -> Result<(), String> {
+    save_quality_preference_to(&settings_path(), quality)
 }
 
 fn run_cli_auth(auth_manager: &AuthManager) -> Result<(), String> {
@@ -2108,5 +2136,32 @@ mod main_tests {
         };
         on_finished();
         assert_eq!(counter.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn test_save_quality_preference_replaces_symlink_without_following() {
+        let dir = std::env::temp_dir().join(format!(
+            "tidal-settings-symlink-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("unrelated.txt");
+        let settings = dir.join("settings.json");
+        std::fs::write(&target, b"untouched").unwrap();
+        std::os::unix::fs::symlink(&target, &settings).unwrap();
+
+        save_quality_preference_to(&settings, "LOSSLESS").unwrap();
+
+        assert_eq!(std::fs::read(&target).unwrap(), b"untouched");
+        assert!(!std::fs::symlink_metadata(&settings)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        let saved = std::fs::read_to_string(&settings).unwrap();
+        assert!(saved.contains("LOSSLESS"));
+
+        std::fs::remove_file(&settings).unwrap();
+        std::fs::remove_file(&target).unwrap();
+        std::fs::remove_dir(&dir).unwrap();
     }
 }

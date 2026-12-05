@@ -401,8 +401,27 @@ pub fn fetch_and_cache_cover(hash: &str) -> Result<String, String> {
     validate_cover_bytes(&bytes)?;
 
     let dest = dir.join(format!("{hash}.jpg"));
-    let tmp = dir.join(format!("{hash}.jpg.tmp.{}", std::process::id()));
-    std::fs::write(&tmp, &bytes).map_err(|e| format!("Failed to write cached cover: {e}"))?;
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp = dir.join(format!("{hash}.jpg.tmp.{}.{}", std::process::id(), nonce));
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&tmp)
+            .map_err(|e| format!("Failed to open cached cover temp file: {e}"))?;
+        if let Err(e) = file.write_all(&bytes) {
+            drop(file);
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!("Failed to write cached cover: {e}"));
+        }
+    }
     std::fs::rename(&tmp, &dest).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         format!("Failed to finalize cached cover: {e}")
