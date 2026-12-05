@@ -426,6 +426,7 @@ fn run_session_worker(
 
     let _ = tcp_stream.set_nodelay(true);
     let _ = tcp_stream.set_read_timeout(Some(Duration::from_millis(100)));
+    let _ = tcp_stream.set_write_timeout(Some(Duration::from_secs(3)));
 
     let tls_config = match make_tls_config() {
         Ok(cfg) => cfg,
@@ -732,6 +733,7 @@ fn run_session_worker(
                         &transport_id,
                         media_session_id.load(Ordering::Relaxed),
                     );
+                    let _ = tls_stream.sock.shutdown(std::net::Shutdown::Both);
                     is_active.store(false, Ordering::Relaxed);
                     if let Ok(mut st) = state.lock() {
                         *st = CastState::Idle;

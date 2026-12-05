@@ -2,10 +2,16 @@ use crate::api::{cached_cover_file_url, Playlist, TrackItem};
 use crate::cast::CastDevice;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::io::Write;
+use std::io::{self, BufRead, Read, Write};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+
+pub const MAX_IPC_CLIENTS: usize = 16;
+pub const MAX_IPC_LINE_BYTES: usize = 16 * 1024;
 
 #[derive(Serialize)]
 pub struct FavoriteTrack<'a> {
@@ -214,16 +220,79 @@ pub struct IpcStateMessage {
 pub struct IpcServer {
     socket_path: PathBuf,
     clients: Arc<Mutex<Vec<UnixStream>>>,
+    active_clients: Arc<AtomicUsize>,
+}
+
+pub struct IpcClientGuard {
+    counter: Arc<AtomicUsize>,
+}
+
+impl Drop for IpcClientGuard {
+    fn drop(&mut self) {
+        self.counter.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+pub fn verify_peer_uid(stream: &UnixStream) -> bool {
+    let mut cred = libc::ucred {
+        pid: 0,
+        uid: u32::MAX,
+        gid: u32::MAX,
+    };
+    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    let rc = unsafe {
+        libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            &mut cred as *mut libc::ucred as *mut libc::c_void,
+            &mut len,
+        )
+    };
+    if rc != 0 || len as usize != std::mem::size_of::<libc::ucred>() {
+        return false;
+    }
+    cred.uid == unsafe { libc::geteuid() }
+}
+
+/// Reads a single newline-terminated IPC line up to `max_bytes`.
+/// Returns `Ok(Some(0))` on EOF, `Ok(Some(n))` on a valid line, or `Ok(None)` if the line exceeded `max_bytes`.
+pub fn read_bounded_line<R: BufRead>(
+    reader: &mut R,
+    buf: &mut String,
+    max_bytes: usize,
+) -> io::Result<Option<usize>> {
+    buf.clear();
+    let limit = max_bytes.saturating_add(1) as u64;
+    let read = reader.take(limit).read_line(buf)?;
+    if read == 0 {
+        return Ok(Some(0));
+    }
+    if read > max_bytes || (read == max_bytes && !buf.ends_with('\n')) {
+        buf.clear();
+        return Ok(None);
+    }
+    Ok(Some(read))
+}
+
+fn default_socket_path() -> PathBuf {
+    if let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR") {
+        if !runtime_dir.is_empty() {
+            return PathBuf::from(runtime_dir).join("tidal.sock");
+        }
+    }
+    let state_dir = std::env::var_os("XDG_STATE_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/state")
+        });
+    state_dir.join("tidal").join("tidal.sock")
 }
 
 impl IpcServer {
     pub fn new() -> Self {
-        let runtime_dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
-        let socket_path = PathBuf::from(runtime_dir).join("tidal.sock");
-        Self {
-            socket_path,
-            clients: Arc::new(Mutex::new(Vec::new())),
-        }
+        Self::with_path(default_socket_path())
     }
 
     #[allow(dead_code)]
@@ -231,6 +300,7 @@ impl IpcServer {
         Self {
             socket_path,
             clients: Arc::new(Mutex::new(Vec::new())),
+            active_clients: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -238,11 +308,46 @@ impl IpcServer {
         &self.socket_path
     }
 
-    pub fn bind(&self) -> std::io::Result<UnixListener> {
-        if self.socket_path.exists() {
-            let _ = fs::remove_file(&self.socket_path);
+    pub fn try_acquire_client(&self) -> Option<IpcClientGuard> {
+        let mut current = self.active_clients.load(Ordering::Acquire);
+        loop {
+            if current >= MAX_IPC_CLIENTS {
+                return None;
+            }
+            match self.active_clients.compare_exchange_weak(
+                current,
+                current + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => {
+                    return Some(IpcClientGuard {
+                        counter: Arc::clone(&self.active_clients),
+                    })
+                }
+                Err(actual) => current = actual,
+            }
         }
-        UnixListener::bind(&self.socket_path)
+    }
+
+    pub fn bind(&self) -> std::io::Result<UnixListener> {
+        if let Some(parent) = self.socket_path.parent() {
+            fs::create_dir_all(parent)?;
+            let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o700));
+        }
+        if let Ok(meta) = fs::symlink_metadata(&self.socket_path) {
+            if !meta.file_type().is_symlink() {
+                let _ = fs::remove_file(&self.socket_path);
+            } else {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Refusing to bind IPC socket over symlink",
+                ));
+            }
+        }
+        let listener = UnixListener::bind(&self.socket_path)?;
+        fs::set_permissions(&self.socket_path, fs::Permissions::from_mode(0o600))?;
+        Ok(listener)
     }
 
     pub fn register_client(&self, stream: UnixStream) {
@@ -251,6 +356,9 @@ impl IpcServer {
             return;
         }
         if let Ok(mut clients) = self.clients.lock() {
+            if clients.len() >= MAX_IPC_CLIENTS {
+                clients.remove(0);
+            }
             clients.push(stream);
         }
     }
@@ -517,5 +625,55 @@ mod tests {
         assert_eq!(fav_upd_val["is_favorite"], true);
         assert_eq!(fav_upd_val["track"]["id"], 42);
         assert_eq!(fav_upd_val["track"]["title"], "Song");
+    }
+
+    #[test]
+    fn test_ipc_socket_permissions_and_peer_uid() {
+        let dir = std::env::temp_dir().join(format!("tidal-ipc-test-{}", std::process::id()));
+        let sock_path = dir.join("tidal.sock");
+        let server = IpcServer::with_path(sock_path.clone());
+        let listener = server.bind().expect("bind ipc socket");
+        assert_eq!(
+            fs::metadata(&sock_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let _client = UnixStream::connect(&sock_path).expect("connect ipc socket");
+        let (peer, _) = listener.accept().expect("accept ipc client");
+        assert!(verify_peer_uid(&peer));
+
+        drop(peer);
+        drop(_client);
+        drop(listener);
+        fs::remove_file(&sock_path).unwrap();
+
+        // Refuses to bind over a symlink
+        std::os::unix::fs::symlink("/dev/null", &sock_path).unwrap();
+        assert!(server.bind().is_err());
+        fs::remove_file(&sock_path).unwrap();
+        fs::remove_dir(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_ipc_client_budget_and_bounded_line() {
+        let server = IpcServer::with_path(PathBuf::from("/nonexistent/tidal.sock"));
+        let mut guards = Vec::new();
+        for _ in 0..MAX_IPC_CLIENTS {
+            guards.push(server.try_acquire_client().expect("within budget"));
+        }
+        assert!(server.try_acquire_client().is_none());
+        guards.pop();
+        assert!(server.try_acquire_client().is_some());
+
+        let mut buf = String::new();
+        let mut ok_reader = io::Cursor::new(b"{\"command\":\"get_status\"}\n".as_slice());
+        assert_eq!(
+            read_bounded_line(&mut ok_reader, &mut buf, 64).unwrap(),
+            Some(25)
+        );
+        assert_eq!(buf.trim(), "{\"command\":\"get_status\"}");
+
+        let oversized = vec![b'a'; 128];
+        let mut bad_reader = io::Cursor::new(oversized.as_slice());
+        assert_eq!(read_bounded_line(&mut bad_reader, &mut buf, 64).unwrap(), None);
     }
 }

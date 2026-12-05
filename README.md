@@ -129,7 +129,8 @@ For standalone use, either build the daemon from source:
 cargo build --release --manifest-path backend/Cargo.toml
 ```
 
-Or install locally from the included PKGBUILD:
+Or build and install a local Arch package directly from this checked-out
+repository using the included `PKGBUILD`:
 
 ```sh
 cd packaging/aur

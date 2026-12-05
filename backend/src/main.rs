@@ -16,7 +16,7 @@ use api::{
 use auth::AuthManager;
 use ipc::{FavoriteTrack, IpcCommand, IpcServer, IpcStateMessage, PlayerMessage};
 use playback::PlaybackEngine;
-use std::io::{BufRead, BufReader};
+use std::io::BufReader;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -1472,6 +1472,15 @@ fn main() {
     while !SHUTDOWN.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((stream, _)) => {
+                if !ipc::verify_peer_uid(&stream) {
+                    log::write("Rejected IPC client with unauthorized peer UID");
+                    continue;
+                }
+                let Some(client_guard) = ipc_server.try_acquire_client() else {
+                    log::write("Rejected IPC client: max concurrent connections reached");
+                    continue;
+                };
+
                 let auth_ref = Arc::clone(&auth_manager);
                 let ipc_ref = ipc_server.clone();
                 let auth_flag = Arc::clone(&auth_in_progress);
@@ -1487,13 +1496,19 @@ fn main() {
                 ipc_ref.register_client(write_stream);
 
                 thread::spawn(move || {
+                    let _client_guard = client_guard;
                     let mut reader = BufReader::new(stream);
                     let mut line = String::new();
 
                     loop {
-                        match reader.read_line(&mut line) {
-                            Ok(0) => break,
-                            Ok(_) => {}
+                        match ipc::read_bounded_line(&mut reader, &mut line, ipc::MAX_IPC_LINE_BYTES)
+                        {
+                            Ok(Some(0)) => break,
+                            Ok(Some(_)) => {}
+                            Ok(None) => {
+                                log::write("Rejected oversized IPC request");
+                                break;
+                            }
                             Err(error) => {
                                 log::write(&format!("Failed to read IPC command: {error}"));
                                 break;

@@ -1,6 +1,6 @@
 _pkgname=omarchy-tidal-music-player
 pkgname=tidal-daemon
-pkgver=1.0.0
+pkgver=1.0.82
 pkgrel=1
 pkgdesc='Lean background daemon for Tidal music streaming with MPRIS2 and IPC'
 arch=('x86_64' 'aarch64')
@@ -8,23 +8,27 @@ url='https://github.com/Jeffe747/omarchy-tidal-music-player'
 license=('MIT')
 depends=('mpv' 'pipewire' 'dbus' 'glibc')
 makedepends=('cargo' 'rust')
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Jeffe747/omarchy-tidal-music-player/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('SKIP')
+# Built directly from the local reviewed repository checkout (no mutable remote tag fetch).
+source=()
+sha256sums=()
 
 build() {
-  cd "$_pkgname-$pkgver/backend"
-  cargo build --release --locked
+  local repo_root
+  repo_root="$(realpath "$startdir/../..")"
+  cargo build --release --locked --manifest-path "$repo_root/backend/Cargo.toml"
 }
 
 check() {
-  cd "$_pkgname-$pkgver/backend"
-  cargo test --release --locked
+  local repo_root
+  repo_root="$(realpath "$startdir/../..")"
+  cargo test --release --locked --manifest-path "$repo_root/backend/Cargo.toml"
 }
 
 package() {
-  cd "$_pkgname-$pkgver"
-  install -Dm755 "backend/target/release/tidal-daemon" "$pkgdir/usr/bin/tidal-daemon"
-  install -Dm644 extra/tidal-daemon.service "$pkgdir/usr/lib/systemd/user/tidal-daemon.service"
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  local repo_root
+  repo_root="$(realpath "$startdir/../..")"
+  install -Dm755 "$repo_root/backend/target/release/tidal-daemon" "$pkgdir/usr/bin/tidal-daemon"
+  install -Dm644 "$repo_root/extra/tidal-daemon.service" "$pkgdir/usr/lib/systemd/user/tidal-daemon.service"
+  install -Dm644 "$repo_root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$repo_root/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
 }
