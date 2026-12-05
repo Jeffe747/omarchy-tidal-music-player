@@ -11,16 +11,22 @@ fn open(path: &Path) -> io::Result<File> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Log has no parent"))?;
-    fs::create_dir_all(parent)?;
-    fs::set_permissions(parent, fs::Permissions::from_mode(0o700))?;
+    crate::ipc::ensure_private_dir(parent)?;
     let file = OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o600)
         .custom_flags(libc::O_NOFOLLOW)
         .open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Refusing to use non-regular file as daemon log",
+        ));
+    }
     file.set_permissions(fs::Permissions::from_mode(0o600))?;
-    if file.metadata()?.len() > MAX_SIZE {
+    if meta.len() > MAX_SIZE {
         file.set_len(0)?;
     }
     Ok(file)
@@ -177,5 +183,36 @@ mod tests {
         drop(file);
         fs::remove_file(path).unwrap();
         fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn test_log_open_rejects_symlinked_parent_dir() {
+        let target_dir = std::env::temp_dir().join(format!(
+            "tidal-log-target-dir-{}",
+            std::process::id()
+        ));
+        let link_dir = std::env::temp_dir().join(format!(
+            "tidal-log-link-dir-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&target_dir).unwrap();
+        fs::set_permissions(&target_dir, fs::Permissions::from_mode(0o755)).unwrap();
+        let existing = target_dir.join("daemon.log");
+        fs::write(&existing, vec![b'x'; (MAX_SIZE as usize) + 16]).unwrap();
+        std::os::unix::fs::symlink(&target_dir, &link_dir).unwrap();
+
+        assert!(open(&link_dir.join("daemon.log")).is_err());
+        assert_eq!(
+            fs::metadata(&target_dir).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        assert_eq!(
+            fs::metadata(&existing).unwrap().len(),
+            MAX_SIZE + 16
+        );
+
+        fs::remove_file(&link_dir).unwrap();
+        fs::remove_file(&existing).unwrap();
+        fs::remove_dir(&target_dir).unwrap();
     }
 }

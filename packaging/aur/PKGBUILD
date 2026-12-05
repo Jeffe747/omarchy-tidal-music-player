@@ -1,6 +1,6 @@
 _pkgname=omarchy-tidal-music-player
 pkgname=tidal-daemon
-pkgver=1.0.83
+pkgver=1.0.84
 pkgrel=1
 pkgdesc='Lean background daemon for Tidal music streaming with MPRIS2 and IPC'
 arch=('x86_64' 'aarch64')

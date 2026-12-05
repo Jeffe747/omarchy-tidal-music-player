@@ -219,7 +219,7 @@ fn load_quality_preference() -> String {
 fn save_quality_preference(quality: &str) -> Result<(), String> {
     let path = settings_path();
     let parent = path.parent().ok_or("Invalid settings path")?;
-    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    crate::ipc::ensure_private_dir(parent).map_err(|e| e.to_string())?;
     std::fs::write(
         path,
         serde_json::to_vec(&serde_json::json!({"audio_quality": quality}))

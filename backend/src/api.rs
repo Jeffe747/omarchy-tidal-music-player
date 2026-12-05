@@ -389,12 +389,8 @@ pub fn fetch_and_cache_cover(hash: &str) -> Result<String, String> {
         return Ok(url);
     }
     let dir = cover_cache_dir();
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create cover cache dir: {e}"))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
-    }
+    crate::ipc::ensure_private_dir(&dir)
+        .map_err(|e| format!("Failed to prepare cover cache dir: {e}"))?;
 
     let url = cover_url(hash);
     let response = ureq::get(&url)
