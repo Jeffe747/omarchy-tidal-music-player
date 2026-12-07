@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Rectangle {
   id: root
@@ -56,7 +57,7 @@ Rectangle {
         textFormat: Text.PlainText
         visible: artwork.status !== Image.Ready
         text: "󰝚"
-        color: Color.muted
+        color: Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.body
       }
@@ -69,7 +70,7 @@ Rectangle {
         width: parent.width
         textFormat: Text.PlainText
         text: root.track.title || "Untitled"
-        color: root.current ? Color.accent : Color.foreground
+        color: root.current ? Commons.Color.accent : Commons.Color.foreground
         font.family: Style.font.family
         font.pixelSize: Style.font.body
         elide: Text.ElideRight
@@ -83,7 +84,7 @@ Rectangle {
           text: root.track.artist || "Unknown artist"
           width: Math.min(implicitWidth, parent.width * 0.48)
           elide: Text.ElideRight
-          color: Color.muted
+          color: Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
           font.underline: artistMouse.containsMouse && !!root.track.artist
@@ -107,7 +108,7 @@ Rectangle {
           visible: !!root.track.album
           textFormat: Text.PlainText
           text: "·"
-          color: Color.muted
+          color: Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
         }
@@ -118,7 +119,7 @@ Rectangle {
           text: root.track.album || ""
           width: Math.max(0, parent.width - artistLink.width - Style.spacing.xs * 2 - Style.spacing.sm)
           elide: Text.ElideRight
-          color: Color.muted
+          color: Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
           font.underline: albumMouse.containsMouse && !!root.track.album
@@ -145,7 +146,7 @@ Rectangle {
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: root.durationText
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
     }

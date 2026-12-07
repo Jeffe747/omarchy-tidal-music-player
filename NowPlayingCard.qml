@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui as Ui
 
 Column {
@@ -109,7 +110,7 @@ Column {
           fillMode: Image.PreserveAspectCrop
           asynchronous: true
         }
-        Text { anchors.centerIn: parent; visible: !standardCover.visible || standardCover.status !== Image.Ready; textFormat: Text.PlainText; text: "󰝚"; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.title }
+        Text { anchors.centerIn: parent; visible: !standardCover.visible || standardCover.status !== Image.Ready; textFormat: Text.PlainText; text: "󰝚"; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.title }
       }
       Column {
         width: Math.max(0, parent.width - Style.space(60) - Style.spacing.lg)
@@ -124,7 +125,7 @@ Column {
             width: Math.max(0, parent.width - standardSettings.implicitWidth - (standardChromecast.visible ? standardChromecast.implicitWidth + Style.spacing.sm : 0) - (standardLibrary.visible ? standardLibrary.implicitWidth + Style.spacing.sm : 0) - (standardFavorite.visible ? standardFavorite.implicitWidth + Style.spacing.sm : 0) - Style.spacing.sm)
             textFormat: Text.PlainText
             text: root.service && root.service.trackTitle ? root.service.trackTitle : (root.service && root.service.trackLoading ? "Loading track…" : "Nothing playing")
-            color: root.service && (root.service.trackTitle || root.service.trackLoading) ? Color.foreground : Color.muted
+            color: root.service && (root.service.trackTitle || root.service.trackLoading) ? Commons.Color.foreground : Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.title
             font.bold: true
@@ -136,7 +137,7 @@ Column {
             enabled: !!root.service && !!root.service.trackTitle
             size: Style.spacing.controlHeight
             iconText: root.isFav ? "󰋑" : "󰋕"
-            foreground: enabled ? (root.isFav ? Color.accent : Color.foreground) : Color.muted
+            foreground: enabled ? (root.isFav ? Commons.Color.accent : Commons.Color.foreground) : Commons.Color.muted
             opacity: enabled ? 1.0 : 0.4
             tooltipText: enabled ? "Toggle favorite" : ""
             Accessible.role: Accessible.Button
@@ -149,7 +150,7 @@ Column {
             size: Style.spacing.controlHeight
             iconText: "󰲸"
             tooltipText: root.libraryOpen ? "Hide Library" : "Search & Library"
-            foreground: root.libraryOpen ? Color.accent : Color.foreground
+            foreground: root.libraryOpen ? Commons.Color.accent : Commons.Color.foreground
             Accessible.role: Accessible.Button
             Accessible.name: tooltipText
             onClicked: root.libraryRequested()
@@ -161,7 +162,7 @@ Column {
             size: Style.spacing.controlHeight
             iconText: "󰄘"
             tooltipText: root.service && root.service.castActive ? ("Casting to " + (root.service.castDeviceName || "Chromecast")) : "Cast Audio"
-            foreground: root.service && root.service.castActive ? Color.accent : Color.foreground
+            foreground: root.service && root.service.castActive ? Commons.Color.accent : Commons.Color.foreground
             Accessible.role: Accessible.Button
             Accessible.name: tooltipText
             onClicked: root.chromecastRequested()
@@ -185,7 +186,7 @@ Column {
             visible: !root.service || (!root.service.trackTitle && !root.service.trackLoading)
             textFormat: Text.PlainText
             text: "Select a track to start listening"
-            color: Color.muted
+            color: Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             elide: Text.ElideRight
@@ -198,7 +199,7 @@ Column {
             text: root.service ? root.service.trackArtist : ""
             width: Math.min(implicitWidth, parent.width * 0.45)
             elide: Text.ElideRight
-            color: Color.muted
+            color: Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.underline: standardArtistMouse.containsMouse && !!root.service && !!root.service.trackArtist
@@ -208,7 +209,7 @@ Column {
             visible: !standardNullSubtitle.visible && !!root.service && (!!root.service.trackArtist || !!root.service.trackAlbum)
             textFormat: Text.PlainText
             text: "·"
-            color: Color.muted
+            color: Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
           }
@@ -219,7 +220,7 @@ Column {
             text: root.service ? root.service.trackAlbum : ""
             width: Math.max(0, parent.width - standardArtist.width - Style.spacing.xs * 2 - Style.spacing.sm)
             elide: Text.ElideRight
-            color: Color.muted
+            color: Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.underline: standardAlbumMouse.containsMouse && !!root.service && !!root.service.trackAlbum
@@ -236,7 +237,7 @@ Column {
       textFormat: Text.PlainText
       text: root.service ? root.service.playbackError : ""
       wrapMode: Text.WordWrap
-      color: Color.urgent
+      color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
     }
@@ -245,7 +246,7 @@ Column {
       width: parent.width
       spacing: Style.spacing.md
       opacity: root.service && (root.service.trackTitle || root.service.trackLoading) ? 1.0 : 0.4
-      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(!root.service || !root.service.trackTitle ? 0 : (standardSeek.dragging ? standardSeek.liveValue * root.service.trackDuration : (root.pendingSeek >= 0 ? root.pendingSeek : root.service.trackPosition))); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(!root.service || !root.service.trackTitle ? 0 : (standardSeek.dragging ? standardSeek.liveValue * root.service.trackDuration : (root.pendingSeek >= 0 ? root.pendingSeek : root.service.trackPosition))); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
       Ui.PanelSlider {
         id: standardSeek
         Accessible.role: Accessible.Slider
@@ -266,7 +267,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           readonly property real knobCenterX: Math.max(0, Math.min(standardSeek.width - standardSeek.knobSize, standardSeek.width * standardSeek.progress - standardSeek.knobSize / 2)) + standardSeek.knobSize / 2
           x: knobCenterX - width / 2
-          color: Color.accent
+          color: Commons.Color.accent
           opacity: 0.35
           z: 2
           SequentialAnimation on scale {
@@ -291,7 +292,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           x: standardPulseHalo.knobCenterX - width / 2
           color: "transparent"
-          border.color: Color.accent
+          border.color: Commons.Color.accent
           border.width: Style.space(2)
           z: 3
           SequentialAnimation on opacity {
@@ -302,7 +303,7 @@ Column {
           }
         }
       }
-      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(root.service && root.service.trackTitle ? root.service.trackDuration : 0); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(root.service && root.service.trackTitle ? root.service.trackDuration : 0); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
     }
 
     Row {
@@ -310,11 +311,11 @@ Column {
       anchors.horizontalCenter: parent.horizontalCenter
       spacing: Style.spacing.lg
       readonly property real controlButtonSize: Style.spacing.controlHeight + Style.spacing.md
-      Ui.PanelActionButton { objectName: "tidalShuffleButton"; Accessible.role: Accessible.Button; Accessible.name: "Shuffle"; iconText: "󰒝"; tooltipText: "Shuffle"; size: parent.controlButtonSize; foreground: root.service && root.service.shuffle ? Color.accent : Color.foreground; onClicked: if (root.service) root.service.toggleShuffle() }
+      Ui.PanelActionButton { objectName: "tidalShuffleButton"; Accessible.role: Accessible.Button; Accessible.name: "Shuffle"; iconText: "󰒝"; tooltipText: "Shuffle"; size: parent.controlButtonSize; foreground: root.service && root.service.shuffle ? Commons.Color.accent : Commons.Color.foreground; onClicked: if (root.service) root.service.toggleShuffle() }
       Ui.PanelActionButton { objectName: "tidalPrevButton"; Accessible.role: Accessible.Button; Accessible.name: "Previous track"; iconText: "󰒮"; tooltipText: "Previous"; size: parent.controlButtonSize; onClicked: if (root.service) root.service.previous() }
-      Ui.PanelActionButton { objectName: "tidalPlayButton"; Accessible.role: Accessible.Button; Accessible.name: root.isPlaying ? "Pause" : "Play"; iconText: root.isPlaying ? "󰏤" : "󰐊"; tooltipText: root.isPlaying ? "Pause" : "Play"; size: parent.controlButtonSize; foreground: Color.accent; bordered: true; onClicked: if (root.service) root.service.togglePlay() }
+      Ui.PanelActionButton { objectName: "tidalPlayButton"; Accessible.role: Accessible.Button; Accessible.name: root.isPlaying ? "Pause" : "Play"; iconText: root.isPlaying ? "󰏤" : "󰐊"; tooltipText: root.isPlaying ? "Pause" : "Play"; size: parent.controlButtonSize; foreground: Commons.Color.accent; bordered: true; onClicked: if (root.service) root.service.togglePlay() }
       Ui.PanelActionButton { objectName: "tidalNextButton"; Accessible.role: Accessible.Button; Accessible.name: "Next track"; iconText: "󰒭"; tooltipText: "Next"; size: parent.controlButtonSize; onClicked: if (root.service) root.service.next() }
-      Ui.PanelActionButton { objectName: "tidalRepeatButton"; Accessible.role: Accessible.Button; Accessible.name: "Repeat"; iconText: root.service && root.service.repeatMode === "one" ? "󰑘" : "󰑖"; tooltipText: "Repeat"; size: parent.controlButtonSize; foreground: root.service && root.service.repeatMode !== "off" ? Color.accent : Color.foreground; onClicked: if (root.service) root.service.cycleRepeat() }
+      Ui.PanelActionButton { objectName: "tidalRepeatButton"; Accessible.role: Accessible.Button; Accessible.name: "Repeat"; iconText: root.service && root.service.repeatMode === "one" ? "󰑘" : "󰑖"; tooltipText: "Repeat"; size: parent.controlButtonSize; foreground: root.service && root.service.repeatMode !== "off" ? Commons.Color.accent : Commons.Color.foreground; onClicked: if (root.service) root.service.cycleRepeat() }
     }
 
     Row {
@@ -339,7 +340,7 @@ Column {
           onWheel: function(event) { root.handleWheelVolume(event.angleDelta.y); event.accepted = true }
         }
       }
-      Text { id: standardVolumeLabel; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: Math.round((standardVolume.dragging ? standardVolume.liveValue : standardVolume.value) * 100) + "%"; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { id: standardVolumeLabel; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: Math.round((standardVolume.dragging ? standardVolume.liveValue : standardVolume.value) * 100) + "%"; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
     }
   }
 
@@ -368,7 +369,7 @@ Column {
           anchors.fill: parent
           radius: width / 2
           color: Style.hoverFill
-          border.color: Color.muted
+          border.color: Commons.Color.muted
           border.width: 1
 
           RotationAnimation on rotation {
@@ -386,7 +387,7 @@ Column {
             radius: width / 2
             anchors.centerIn: parent
             color: "transparent"
-            border.color: Color.muted
+            border.color: Commons.Color.muted
             border.width: 1
             opacity: 0.35
           }
@@ -396,7 +397,7 @@ Column {
             radius: width / 2
             anchors.centerIn: parent
             color: "transparent"
-            border.color: Color.muted
+            border.color: Commons.Color.muted
             border.width: 1
             opacity: 0.25
           }
@@ -425,7 +426,7 @@ Column {
             height: width
             radius: width / 2
             anchors.centerIn: parent
-            color: Color.accent
+            color: Commons.Color.accent
 
             Item {
               anchors.fill: parent
@@ -455,7 +456,7 @@ Column {
               visible: root.localArtSource === ""
               textFormat: Text.PlainText
               text: "󰝚"
-              color: Color.popups.background
+              color: Commons.Color.popups.background
               font.family: Style.font.family
               font.pixelSize: Style.font.body
             }
@@ -467,8 +468,8 @@ Column {
             height: width
             radius: width / 2
             anchors.centerIn: parent
-            color: Color.popups.background
-            border.color: Color.accent
+            color: Commons.Color.popups.background
+            border.color: Commons.Color.accent
             border.width: 1
           }
         }
@@ -485,7 +486,7 @@ Column {
           Text {
             textFormat: Text.PlainText
             text: "󰓃 TURNTABLE DECK"
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.bold: true
@@ -496,9 +497,9 @@ Column {
             id: deckActions
             spacing: Style.spacing.xs
             anchors.verticalCenter: parent.verticalCenter
-            Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: root.isFav ? "󰋑" : "󰋕"; foreground: root.isFav ? Color.accent : Color.foreground; tooltipText: "Favorite"; onClicked: if (root.service) root.service.toggleFavorite() }
-            Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰲸"; foreground: root.libraryOpen ? Color.accent : Color.foreground; tooltipText: root.libraryOpen ? "Hide Library" : "Search & Library"; onClicked: root.libraryRequested() }
-            Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰄘"; foreground: root.service && root.service.castActive ? Color.accent : Color.foreground; tooltipText: "Cast"; onClicked: root.chromecastRequested() }
+            Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: root.isFav ? "󰋑" : "󰋕"; foreground: root.isFav ? Commons.Color.accent : Commons.Color.foreground; tooltipText: "Favorite"; onClicked: if (root.service) root.service.toggleFavorite() }
+            Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰲸"; foreground: root.libraryOpen ? Commons.Color.accent : Commons.Color.foreground; tooltipText: root.libraryOpen ? "Hide Library" : "Search & Library"; onClicked: root.libraryRequested() }
+            Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰄘"; foreground: root.service && root.service.castActive ? Commons.Color.accent : Commons.Color.foreground; tooltipText: "Cast"; onClicked: root.chromecastRequested() }
             Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰒓"; tooltipText: "Settings"; onClicked: root.settingsRequested() }
           }
         }
@@ -507,7 +508,7 @@ Column {
           width: parent.width
           textFormat: Text.PlainText
           text: root.service && root.service.trackTitle ? root.service.trackTitle : "Nothing playing"
-          color: root.service && root.service.trackTitle ? Color.foreground : Color.muted
+          color: root.service && root.service.trackTitle ? Commons.Color.foreground : Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.title
           font.bold: true
@@ -522,19 +523,19 @@ Column {
             text: root.service ? (root.service.trackArtist || "Unknown artist") : ""
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
-            color: Color.muted
+            color: Commons.Color.muted
             elide: Text.ElideRight
             font.underline: ttArtistMouse.containsMouse
             MouseArea { id: ttArtistMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.service && root.service.trackArtist) root.exploreArtist(root.service.currentArtistId || 0, root.service.trackArtist) }
           }
-          Text { visible: !!root.service && !!root.service.trackAlbum; textFormat: Text.PlainText; text: "·"; color: Color.muted; font.pixelSize: Style.font.caption }
+          Text { visible: !!root.service && !!root.service.trackAlbum; textFormat: Text.PlainText; text: "·"; color: Commons.Color.muted; font.pixelSize: Style.font.caption }
           Text {
             visible: !!root.service && !!root.service.trackAlbum
             textFormat: Text.PlainText
             text: root.service ? root.service.trackAlbum : ""
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
-            color: Color.muted
+            color: Commons.Color.muted
             elide: Text.ElideRight
             font.underline: ttAlbumMouse.containsMouse
             MouseArea { id: ttAlbumMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.service && root.service.trackAlbum) root.exploreAlbum(root.service.currentAlbumId || 0, root.service.trackAlbum) }
@@ -547,14 +548,14 @@ Column {
           height: Style.space(22)
           radius: Style.cornerRadius
           color: Style.hoverFill
-          border.color: Color.accent
+          border.color: Commons.Color.accent
           border.width: Style.normalBorderWidth
 
           Text {
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: root.qualityText
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.bold: true
@@ -567,7 +568,7 @@ Column {
     Row {
       width: parent.width
       spacing: Style.spacing.md
-      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(ttSeek.dragging ? ttSeek.liveValue * root.duration : root.currentPos); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(ttSeek.dragging ? ttSeek.liveValue * root.duration : root.currentPos); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
       Ui.PanelSlider {
         id: ttSeek
         bar: root.bar
@@ -577,7 +578,7 @@ Column {
         onReleased: function(v) { if (root.service && root.duration > 0) { root.pendingSeek = v * root.duration; root.service.seek(root.pendingSeek) } }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: function(wheel) { wheel.accepted = true } }
       }
-      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(root.duration); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(root.duration); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
     }
 
     // Tactile Transport
@@ -585,11 +586,11 @@ Column {
       anchors.horizontalCenter: parent.horizontalCenter
       spacing: Style.spacing.lg
       readonly property real controlButtonSize: Style.spacing.controlHeight + Style.spacing.md
-      Ui.PanelActionButton { iconText: "󰒝"; tooltipText: "Shuffle"; size: parent.controlButtonSize; foreground: root.service && root.service.shuffle ? Color.accent : Color.foreground; onClicked: if (root.service) root.service.toggleShuffle() }
+      Ui.PanelActionButton { iconText: "󰒝"; tooltipText: "Shuffle"; size: parent.controlButtonSize; foreground: root.service && root.service.shuffle ? Commons.Color.accent : Commons.Color.foreground; onClicked: if (root.service) root.service.toggleShuffle() }
       Ui.PanelActionButton { iconText: "󰒮"; tooltipText: "Previous"; size: parent.controlButtonSize; onClicked: if (root.service) root.service.previous() }
-      Ui.PanelActionButton { iconText: root.isPlaying ? "󰏤" : "󰐊"; tooltipText: root.isPlaying ? "Pause" : "Play"; size: parent.controlButtonSize; foreground: Color.accent; bordered: true; onClicked: if (root.service) root.service.togglePlay() }
+      Ui.PanelActionButton { iconText: root.isPlaying ? "󰏤" : "󰐊"; tooltipText: root.isPlaying ? "Pause" : "Play"; size: parent.controlButtonSize; foreground: Commons.Color.accent; bordered: true; onClicked: if (root.service) root.service.togglePlay() }
       Ui.PanelActionButton { iconText: "󰒭"; tooltipText: "Next"; size: parent.controlButtonSize; onClicked: if (root.service) root.service.next() }
-      Ui.PanelActionButton { iconText: root.service && root.service.repeatMode === "one" ? "󰑘" : "󰑖"; tooltipText: "Repeat"; size: parent.controlButtonSize; foreground: root.service && root.service.repeatMode !== "off" ? Color.accent : Color.foreground; onClicked: if (root.service) root.service.cycleRepeat() }
+      Ui.PanelActionButton { iconText: root.service && root.service.repeatMode === "one" ? "󰑘" : "󰑖"; tooltipText: "Repeat"; size: parent.controlButtonSize; foreground: root.service && root.service.repeatMode !== "off" ? Commons.Color.accent : Commons.Color.foreground; onClicked: if (root.service) root.service.cycleRepeat() }
     }
 
     // Volume
@@ -609,7 +610,7 @@ Column {
         onRightClicked: root.toggleMute()
         WheelHandler { acceptedDevices: PointerDevice.Mouse; onWheel: function(e) { root.handleWheelVolume(e.angleDelta.y); e.accepted = true } }
       }
-      Text { id: ttVolumeLabel; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: Math.round((ttVolume.dragging ? ttVolume.liveValue : ttVolume.value) * 100) + "%"; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { id: ttVolumeLabel; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: Math.round((ttVolume.dragging ? ttVolume.liveValue : ttVolume.value) * 100) + "%"; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
     }
   }
 
@@ -630,7 +631,7 @@ Column {
       anchors.horizontalCenter: parent.horizontalCenter
       radius: Style.cornerRadius * 1.5
       color: Style.hoverFill
-      border.color: Color.muted
+      border.color: Commons.Color.muted
       border.width: Style.normalBorderWidth
       clip: true
 
@@ -647,7 +648,7 @@ Column {
         visible: root.localArtSource === ""
         textFormat: Text.PlainText
         text: "󰝚"
-        color: Color.muted
+        color: Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.space(48)
       }
@@ -660,9 +661,9 @@ Column {
         height: Style.space(20)
         width: scBadgeText.implicitWidth + Style.spacing.md * 2
         radius: height / 2
-        color: Color.popups.background
+        color: Commons.Color.popups.background
         opacity: 0.92
-        border.color: Color.accent
+        border.color: Commons.Color.accent
         border.width: 1
 
         Text {
@@ -670,7 +671,7 @@ Column {
           anchors.centerIn: parent
           textFormat: Text.PlainText
           text: root.provenanceShortBadge
-          color: Color.accent
+          color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
           font.bold: true
@@ -687,7 +688,7 @@ Column {
         horizontalAlignment: Text.AlignHCenter
         textFormat: Text.PlainText
         text: root.service && root.service.trackTitle ? root.service.trackTitle : "Nothing playing"
-        color: root.service && root.service.trackTitle ? Color.foreground : Color.muted
+        color: root.service && root.service.trackTitle ? Commons.Color.foreground : Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.title + 2
         font.bold: true
@@ -701,18 +702,18 @@ Column {
           text: root.service ? (root.service.trackArtist || "Unknown artist") : ""
           font.family: Style.font.family
           font.pixelSize: Style.font.body
-          color: Color.muted
+          color: Commons.Color.muted
           font.underline: scArtistMouse.containsMouse
           MouseArea { id: scArtistMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.service && root.service.trackArtist) root.exploreArtist(root.service.currentArtistId || 0, root.service.trackArtist) }
         }
-        Text { visible: !!root.service && !!root.service.trackAlbum; textFormat: Text.PlainText; text: "·"; color: Color.muted; font.pixelSize: Style.font.body }
+        Text { visible: !!root.service && !!root.service.trackAlbum; textFormat: Text.PlainText; text: "·"; color: Commons.Color.muted; font.pixelSize: Style.font.body }
         Text {
           visible: !!root.service && !!root.service.trackAlbum
           textFormat: Text.PlainText
           text: root.service ? root.service.trackAlbum : ""
           font.family: Style.font.family
           font.pixelSize: Style.font.body
-          color: Color.muted
+          color: Commons.Color.muted
           font.underline: scAlbumMouse.containsMouse
           MouseArea { id: scAlbumMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (root.service && root.service.trackAlbum) root.exploreAlbum(root.service.currentAlbumId || 0, root.service.trackAlbum) }
         }
@@ -723,9 +724,9 @@ Column {
     Row {
       anchors.horizontalCenter: parent.horizontalCenter
       spacing: Style.spacing.md
-      Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: root.isFav ? "󰋑" : "󰋕"; foreground: root.isFav ? Color.accent : Color.foreground; tooltipText: "Favorite"; onClicked: if (root.service) root.service.toggleFavorite() }
-      Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰲸"; foreground: root.libraryOpen ? Color.accent : Color.foreground; tooltipText: root.libraryOpen ? "Hide Library" : "Search & Library"; onClicked: root.libraryRequested() }
-      Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰄘"; foreground: root.service && root.service.castActive ? Color.accent : Color.foreground; tooltipText: "Cast"; onClicked: root.chromecastRequested() }
+      Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: root.isFav ? "󰋑" : "󰋕"; foreground: root.isFav ? Commons.Color.accent : Commons.Color.foreground; tooltipText: "Favorite"; onClicked: if (root.service) root.service.toggleFavorite() }
+      Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰲸"; foreground: root.libraryOpen ? Commons.Color.accent : Commons.Color.foreground; tooltipText: root.libraryOpen ? "Hide Library" : "Search & Library"; onClicked: root.libraryRequested() }
+      Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰄘"; foreground: root.service && root.service.castActive ? Commons.Color.accent : Commons.Color.foreground; tooltipText: "Cast"; onClicked: root.chromecastRequested() }
       Ui.PanelActionButton { size: Style.spacing.controlHeight; iconText: "󰒓"; tooltipText: "Settings"; onClicked: root.settingsRequested() }
     }
 
@@ -733,7 +734,7 @@ Column {
     Row {
       width: parent.width
       spacing: Style.spacing.md
-      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(scSeek.dragging ? scSeek.liveValue * root.duration : root.currentPos); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(scSeek.dragging ? scSeek.liveValue * root.duration : root.currentPos); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
       Ui.PanelSlider {
         id: scSeek
         bar: root.bar
@@ -743,7 +744,7 @@ Column {
         onReleased: function(v) { if (root.service && root.duration > 0) { root.pendingSeek = v * root.duration; root.service.seek(root.pendingSeek) } }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: function(wheel) { wheel.accepted = true } }
       }
-      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(root.duration); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: root.formatTime(root.duration); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
     }
 
     // Floating Pill Transport
@@ -752,7 +753,7 @@ Column {
       width: scTransportRow.implicitWidth + Style.spacing.lg
       radius: height / 2
       color: Style.normalFill
-      border.color: Color.muted
+      border.color: Commons.Color.muted
       border.width: Style.normalBorderWidth
       anchors.horizontalCenter: parent.horizontalCenter
 
@@ -761,11 +762,11 @@ Column {
         anchors.centerIn: parent
         spacing: Style.spacing.md
         readonly property real controlButtonSize: Style.spacing.controlHeight
-        Ui.PanelActionButton { iconText: "󰒝"; tooltipText: "Shuffle"; size: parent.controlButtonSize; foreground: root.service && root.service.shuffle ? Color.accent : Color.foreground; onClicked: if (root.service) root.service.toggleShuffle() }
+        Ui.PanelActionButton { iconText: "󰒝"; tooltipText: "Shuffle"; size: parent.controlButtonSize; foreground: root.service && root.service.shuffle ? Commons.Color.accent : Commons.Color.foreground; onClicked: if (root.service) root.service.toggleShuffle() }
         Ui.PanelActionButton { iconText: "󰒮"; tooltipText: "Previous"; size: parent.controlButtonSize; onClicked: if (root.service) root.service.previous() }
-        Ui.PanelActionButton { iconText: root.isPlaying ? "󰏤" : "󰐊"; tooltipText: root.isPlaying ? "Pause" : "Play"; size: parent.controlButtonSize; foreground: Color.accent; bordered: true; onClicked: if (root.service) root.service.togglePlay() }
+        Ui.PanelActionButton { iconText: root.isPlaying ? "󰏤" : "󰐊"; tooltipText: root.isPlaying ? "Pause" : "Play"; size: parent.controlButtonSize; foreground: Commons.Color.accent; bordered: true; onClicked: if (root.service) root.service.togglePlay() }
         Ui.PanelActionButton { iconText: "󰒭"; tooltipText: "Next"; size: parent.controlButtonSize; onClicked: if (root.service) root.service.next() }
-        Ui.PanelActionButton { iconText: root.service && root.service.repeatMode === "one" ? "󰑘" : "󰑖"; tooltipText: "Repeat"; size: parent.controlButtonSize; foreground: root.service && root.service.repeatMode !== "off" ? Color.accent : Color.foreground; onClicked: if (root.service) root.service.cycleRepeat() }
+        Ui.PanelActionButton { iconText: root.service && root.service.repeatMode === "one" ? "󰑘" : "󰑖"; tooltipText: "Repeat"; size: parent.controlButtonSize; foreground: root.service && root.service.repeatMode !== "off" ? Commons.Color.accent : Commons.Color.foreground; onClicked: if (root.service) root.service.cycleRepeat() }
       }
     }
 
@@ -786,7 +787,7 @@ Column {
         onRightClicked: root.toggleMute()
         WheelHandler { acceptedDevices: PointerDevice.Mouse; onWheel: function(e) { root.handleWheelVolume(e.angleDelta.y); e.accepted = true } }
       }
-      Text { id: scVolumeLabel; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: Math.round((scVolume.dragging ? scVolume.liveValue : scVolume.value) * 100) + "%"; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+      Text { id: scVolumeLabel; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: Math.round((scVolume.dragging ? scVolume.liveValue : scVolume.value) * 100) + "%"; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
     }
   }
 }

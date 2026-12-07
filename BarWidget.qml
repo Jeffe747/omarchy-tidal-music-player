@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import qs.Ui as Ui
 
@@ -192,7 +193,7 @@ Panel {
             text: (tidalService && (tidalService.savedSessionExists || tidalService.bootstrapping) && !tidalService.authError && !tidalService.authPending)
                   ? (tidalService.bootstrapping ? "Setting up Tidal engine…" : "Connecting to Tidal…")
                   : "Connect Tidal to start listening"
-            color: Color.foreground
+            color: Commons.Color.foreground
             font.family: Style.font.family
             font.pixelSize: Style.font.title
             font.bold: true
@@ -202,7 +203,7 @@ Panel {
             visible: !!tidalService && !tidalService.daemonBinaryExists && !tidalService.bootstrapping
             textFormat: Text.PlainText
             text: tidalService ? tidalService.buildScriptMessage : ""
-            color: Color.urgent
+            color: Commons.Color.urgent
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
@@ -212,13 +213,13 @@ Panel {
             visible: !!tidalService && !!tidalService.authPending
             textFormat: Text.PlainText
             text: "Enter " + (tidalService ? tidalService.authCode : "") + " at link.tidal.com"
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: Style.font.body
           }
           Ui.Button { visible: !!tidalService && !!tidalService.authPending; text: "Open link.tidal.com"; onClicked: if (tidalService) Quickshell.execDetached(["xdg-open", tidalService.authUrl]) }
-          Text { visible: !!tidalService && !!tidalService.authError; textFormat: Text.PlainText; text: tidalService ? tidalService.authError : ""; color: Color.urgent; font.family: Style.font.family; font.pixelSize: Style.font.caption; wrapMode: Text.WordWrap; width: parent.width }
-          Text { visible: !!tidalService && tidalService.bootstrapping; textFormat: Text.PlainText; text: tidalService ? tidalService.bootstrapStatus : "Setting up Tidal engine…"; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+          Text { visible: !!tidalService && !!tidalService.authError; textFormat: Text.PlainText; text: tidalService ? tidalService.authError : ""; color: Commons.Color.urgent; font.family: Style.font.family; font.pixelSize: Style.font.caption; wrapMode: Text.WordWrap; width: parent.width }
+          Text { visible: !!tidalService && tidalService.bootstrapping; textFormat: Text.PlainText; text: tidalService ? tidalService.bootstrapStatus : "Setting up Tidal engine…"; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
           Ui.Button {
             visible: !tidalService || (!tidalService.authPending && (!tidalService.savedSessionExists || !!tidalService.authError))
             enabled: !!tidalService && !tidalService.bootstrapping
@@ -230,7 +231,7 @@ Panel {
           visible: libraryContainer.visible
           width: parent.width
           height: 1
-          color: Color.muted
+          color: Commons.Color.muted
           opacity: 0.25
         }
         Column {
@@ -310,8 +311,8 @@ Panel {
         y: root.contextMenuY
         width: Style.space(190)
         height: root.playlistSubmenuOpen ? Math.min(Style.space(280), Style.space(48) + Math.max(1, tidalService ? tidalService.playlists.length : 0) * Style.spacing.popupRowHeight) : (Style.spacing.popupRowHeight + Style.spacing.sm) * 3
-        color: Color.popups.background
-        border.color: Color.muted
+        color: Commons.Color.popups.background
+        border.color: Commons.Color.muted
         border.width: Style.normalBorderWidth
         radius: Style.cornerRadius
         clip: true
@@ -327,8 +328,8 @@ Panel {
             height: Style.spacing.popupRowHeight + Style.spacing.sm
             color: favoriteMouse.containsMouse ? Style.hoverFill : Style.normalFill
             Row { anchors.fill: parent; anchors.margins: Style.spacing.md; spacing: Style.spacing.md
-              Text { textFormat: Text.PlainText; text: tidalService && root.contextMenuTrack && tidalService.isTrackFavorite(root.contextMenuTrack.id) ? "󰋕" : "󰋑"; color: Color.accent; font.family: Style.font.family; font.pixelSize: Style.font.body }
-              Text { textFormat: Text.PlainText; text: tidalService && root.contextMenuTrack && tidalService.isTrackFavorite(root.contextMenuTrack.id) ? "Remove favorite" : "Favorite"; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body }
+              Text { textFormat: Text.PlainText; text: tidalService && root.contextMenuTrack && tidalService.isTrackFavorite(root.contextMenuTrack.id) ? "󰋕" : "󰋑"; color: Commons.Color.accent; font.family: Style.font.family; font.pixelSize: Style.font.body }
+              Text { textFormat: Text.PlainText; text: tidalService && root.contextMenuTrack && tidalService.isTrackFavorite(root.contextMenuTrack.id) ? "Remove favorite" : "Favorite"; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body }
             }
             MouseArea { id: favoriteMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onClicked: { if (tidalService && root.contextMenuTrack) tidalService.toggleTrackFavorite(root.contextMenuTrack.id); root.closeContextMenu() } }
           }
@@ -341,9 +342,9 @@ Panel {
             height: Style.spacing.popupRowHeight + Style.spacing.sm
             color: playlistMouse.containsMouse ? Style.hoverFill : Style.normalFill
             Row { anchors.fill: parent; anchors.margins: Style.spacing.md; spacing: Style.spacing.md
-              Text { textFormat: Text.PlainText; text: "󰲸"; color: Color.accent; font.family: Style.font.family; font.pixelSize: Style.font.body }
-              Text { textFormat: Text.PlainText; text: "Add to playlist"; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; width: parent.width - Style.spacing.xxl; elide: Text.ElideRight }
-              Text { textFormat: Text.PlainText; text: "›"; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.body }
+              Text { textFormat: Text.PlainText; text: "󰲸"; color: Commons.Color.accent; font.family: Style.font.family; font.pixelSize: Style.font.body }
+              Text { textFormat: Text.PlainText; text: "Add to playlist"; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; width: parent.width - Style.spacing.xxl; elide: Text.ElideRight }
+              Text { textFormat: Text.PlainText; text: "›"; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.body }
             }
             MouseArea { id: playlistMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onClicked: { root.playlistSubmenuOpen = true; if (tidalService && !tidalService.playlists.length) tidalService.loadPlaylists() } }
           }
@@ -356,8 +357,8 @@ Panel {
             height: Style.spacing.popupRowHeight + Style.spacing.sm
             color: radioMouse.containsMouse ? Style.hoverFill : Style.normalFill
             Row { anchors.fill: parent; anchors.margins: Style.spacing.md; spacing: Style.spacing.md
-              Text { textFormat: Text.PlainText; text: "󰐹"; color: Color.accent; font.family: Style.font.family; font.pixelSize: Style.font.body }
-              Text { textFormat: Text.PlainText; text: "Go to song radio"; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body }
+              Text { textFormat: Text.PlainText; text: "󰐹"; color: Commons.Color.accent; font.family: Style.font.family; font.pixelSize: Style.font.body }
+              Text { textFormat: Text.PlainText; text: "Go to song radio"; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body }
             }
             MouseArea { id: radioMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (tidalService && root.contextMenuTrack) tidalService.loadTrackRadio(root.contextMenuTrack.id, root.contextMenuTrack.title); root.closeContextMenu() } }
           }
@@ -366,7 +367,7 @@ Panel {
             width: parent.width
             height: Style.spacing.popupRowHeight
             color: Style.hoverFill
-            Text { anchors.fill: parent; anchors.margins: Style.spacing.md; verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText; text: "‹  Select playlist"; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body }
+            Text { anchors.fill: parent; anchors.margins: Style.spacing.md; verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText; text: "‹  Select playlist"; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.playlistSubmenuOpen = false }
           }
           Item {
@@ -386,7 +387,7 @@ Panel {
                 width: contextPlaylistList.contentHeight > contextPlaylistList.height ? ListView.view.width - Style.space(10) : ListView.view.width
                 height: Style.spacing.popupRowHeight
                 color: itemMouse.containsMouse ? Style.hoverFill : Style.normalFill
-                Text { anchors.fill: parent; anchors.margins: Style.spacing.md; verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText; text: modelData.title || "Untitled playlist"; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; elide: Text.ElideRight }
+                Text { anchors.fill: parent; anchors.margins: Style.spacing.md; verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText; text: modelData.title || "Untitled playlist"; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; elide: Text.ElideRight }
                 MouseArea { id: itemMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (tidalService && root.contextMenuTrack) tidalService.addTrackToPlaylist(modelData.uuid, root.contextMenuTrack.id); root.closeContextMenu() } }
               }
             }
@@ -402,7 +403,7 @@ Panel {
             verticalAlignment: Text.AlignVCenter
             textFormat: Text.PlainText
             text: tidalService && tidalService.playlistsLoading ? "Loading playlists…" : "No playlists found"
-            color: Color.muted
+            color: Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
           }
@@ -414,9 +415,9 @@ Panel {
         anchors.fill: parent
         z: 5
         clip: true
-        color: Color.popups.background
+        color: Commons.Color.popups.background
         radius: Style.cornerRadius
-        border.color: Color.muted
+        border.color: Commons.Color.muted
         border.width: Style.normalBorderWidth
         MouseArea {
           objectName: "tidalSettingsBackdropMouseArea"
@@ -439,7 +440,7 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               text: "Settings"
               textFormat: Text.PlainText
-              color: Color.foreground
+              color: Commons.Color.foreground
               font.family: Style.font.family
               font.pixelSize: Style.font.title
               font.bold: true
@@ -457,15 +458,15 @@ Panel {
               onClicked: root.settingsOpen = false
             }
           }
-          Text { text: "Audio quality for the next track"; textFormat: Text.PlainText; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+          Text { text: "Audio quality for the next track"; textFormat: Text.PlainText; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
           Ui.ButtonGroup {
             options: [{value:"HI_RES_LOSSLESS",label:"Hi-Res"},{value:"LOSSLESS",label:"Lossless"},{value:"HIGH",label:"High AAC"}]
             value: tidalService ? tidalService.preferredAudioQuality : "LOSSLESS"
             onChanged: function(v) { if (tidalService) tidalService.setAudioQuality(v) }
           }
-          Text { visible: !!tidalService && !!tidalService.trackTitle; textFormat: Text.PlainText; text: tidalService ? "Playing: " + tidalService.audioQuality : ""; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+          Text { visible: !!tidalService && !!tidalService.trackTitle; textFormat: Text.PlainText; text: tidalService ? "Playing: " + tidalService.audioQuality : ""; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
           PanelSeparator { width: parent.width }
-          Text { text: "Player style"; textFormat: Text.PlainText; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+          Text { text: "Player style"; textFormat: Text.PlainText; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
           Ui.Dropdown {
             id: styleDropdown
             objectName: "tidalStyleDropdown"
@@ -480,15 +481,15 @@ Panel {
             onChanged: function(v) { if (tidalService) tidalService.setPlayerStyle(v) }
           }
           PanelSeparator { width: parent.width }
-          Text { text: "Daemon"; textFormat: Text.PlainText; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; font.bold: true }
-          Text { width: parent.width; textFormat: Text.PlainText; text: !tidalService ? "Unavailable" : ((tidalService.daemonSocket && tidalService.daemonSocket.connected ? "Connected" : "Disconnected") + " · " + (tidalService.daemonBinaryExists ? "Binary ready" : "Binary missing")); color: tidalService && tidalService.daemonSocket && tidalService.daemonSocket.connected ? Color.accent : Color.urgent; font.family: Style.font.family; font.pixelSize: Style.font.caption; wrapMode: Text.WordWrap }
+          Text { text: "Daemon"; textFormat: Text.PlainText; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; font.bold: true }
+          Text { width: parent.width; textFormat: Text.PlainText; text: !tidalService ? "Unavailable" : ((tidalService.daemonSocket && tidalService.daemonSocket.connected ? "Connected" : "Disconnected") + " · " + (tidalService.daemonBinaryExists ? "Binary ready" : "Binary missing")); color: tidalService && tidalService.daemonSocket && tidalService.daemonSocket.connected ? Commons.Color.accent : Commons.Color.urgent; font.family: Style.font.family; font.pixelSize: Style.font.caption; wrapMode: Text.WordWrap }
           Row {
             spacing: Style.spacing.xs
-            Text { textFormat: Text.PlainText; text: "v" + (tidalService ? tidalService.pluginVersion : "1.0.70"); color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.caption; font.bold: true }
-            Text { textFormat: Text.PlainText; text: "· Build " + (tidalService ? tidalService.pluginVersion.split(".")[2] : "70"); color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+            Text { textFormat: Text.PlainText; text: "v" + (tidalService ? tidalService.pluginVersion : "1.0.70"); color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.caption; font.bold: true }
+            Text { textFormat: Text.PlainText; text: "· Build " + (tidalService ? tidalService.pluginVersion.split(".")[2] : "70"); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
           }
-          Text { visible: !!tidalService && !!tidalService.daemonVersion; textFormat: Text.PlainText; text: tidalService ? "Engine: v" + tidalService.daemonVersion : ""; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
-          Text { width: parent.width; textFormat: Text.PlainText; text: tidalService ? tidalService.binaryPath : ""; color: Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption; elide: Text.ElideMiddle }
+          Text { visible: !!tidalService && !!tidalService.daemonVersion; textFormat: Text.PlainText; text: tidalService ? "Engine: v" + tidalService.daemonVersion : ""; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption }
+          Text { width: parent.width; textFormat: Text.PlainText; text: tidalService ? tidalService.binaryPath : ""; color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.caption; elide: Text.ElideMiddle }
           Row {
             spacing: Style.spacing.md
             Ui.Button { text: "Logout"; onClicked: root.confirmLogout = true }
@@ -503,9 +504,9 @@ Panel {
         anchors.fill: parent
         z: 5
         clip: true
-        color: Color.popups.background
+        color: Commons.Color.popups.background
         radius: Style.cornerRadius
-        border.color: Color.muted
+        border.color: Commons.Color.muted
         border.width: Style.normalBorderWidth
         MouseArea {
           objectName: "tidalChromecastBackdropMouseArea"
@@ -532,7 +533,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Cast Audio"
                 textFormat: Text.PlainText
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.family
                 font.pixelSize: Style.font.title
                 font.bold: true
@@ -545,8 +546,8 @@ Panel {
                 width: Style.space(18)
                 height: Style.space(18)
                 radius: width / 2
-                color: Style.hoverFillFor(Color.urgent, Color.urgent)
-                border.color: Color.urgent
+                color: Style.hoverFillFor(Commons.Color.urgent, Commons.Color.urgent)
+                border.color: Commons.Color.urgent
                 border.width: Style.normalBorderWidth
                 anchors.verticalCenter: parent.verticalCenter
                 Accessible.role: Accessible.HelpBalloon
@@ -556,7 +557,7 @@ Panel {
                   anchors.centerIn: parent
                   text: "!"
                   textFormat: Text.PlainText
-                  color: Color.urgent
+                  color: Commons.Color.urgent
                   font.family: Style.font.family
                   font.pixelSize: Style.font.caption
                   font.bold: true
@@ -595,7 +596,7 @@ Panel {
             height: activeRow.implicitHeight + Style.spacing.md * 2
             radius: Style.cornerRadius
             color: Style.hoverFill
-            border.color: Color.accent
+            border.color: Commons.Color.accent
             border.width: Style.normalBorderWidth
             Row {
               id: activeRow
@@ -606,7 +607,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
                 text: "󰄘"
-                color: Color.accent
+                color: Commons.Color.accent
                 font.family: Style.font.family
                 font.pixelSize: Style.font.title
               }
@@ -617,7 +618,7 @@ Panel {
                 Text {
                   textFormat: Text.PlainText
                   text: tidalService ? (tidalService.castDeviceName || "Connected Device") : ""
-                  color: Color.foreground
+                  color: Commons.Color.foreground
                   font.family: Style.font.family
                   font.pixelSize: Style.font.body
                   font.bold: true
@@ -627,7 +628,7 @@ Panel {
                 Text {
                   textFormat: Text.PlainText
                   text: tidalService ? ("Status: " + tidalService.castState) : ""
-                  color: Color.muted
+                  color: Commons.Color.muted
                   font.family: Style.font.family
                   font.pixelSize: Style.font.caption
                 }
@@ -648,7 +649,7 @@ Panel {
               id: availableDevicesTitle
               text: "Available Devices"
               textFormat: Text.PlainText
-              color: Color.foreground
+              color: Commons.Color.foreground
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
@@ -658,7 +659,7 @@ Panel {
               visible: !!tidalService && tidalService.castDiscovering
               textFormat: Text.PlainText
               text: "· searching…"
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
               anchors.verticalCenter: parent.verticalCenter
@@ -675,7 +676,7 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               textFormat: Text.PlainText
               text: tidalService && tidalService.castDiscovering ? "Searching for Google Cast devices on LAN…" : "No Google Cast devices found. Ensure your speakers or TVs are powered on and connected to the same Wi-Fi/LAN."
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
               wrapMode: Text.WordWrap
@@ -685,7 +686,7 @@ Panel {
             visible: !!tidalService && !!tidalService.castError
             textFormat: Text.PlainText
             text: tidalService ? tidalService.castError : ""
-            color: Color.urgent
+            color: Commons.Color.urgent
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
@@ -702,7 +703,7 @@ Panel {
                 height: Style.spacing.controlHeight + Style.spacing.md
                 radius: Style.cornerRadius
                 color: deviceMouse.containsMouse ? Style.hoverFill : Style.normalFill
-                border.color: (tidalService && tidalService.castActive && tidalService.castDeviceName === modelData.name) ? Color.accent : Color.muted
+                border.color: (tidalService && tidalService.castActive && tidalService.castDeviceName === modelData.name) ? Commons.Color.accent : Commons.Color.muted
                 border.width: Style.normalBorderWidth
                 Row {
                   anchors.fill: parent
@@ -712,7 +713,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
                     text: modelData.model && modelData.model.indexOf("TV") !== -1 ? "󰽐" : "󰓃"
-                    color: Color.accent
+                    color: Commons.Color.accent
                     font.family: Style.font.family
                     font.pixelSize: Style.font.body
                   }
@@ -723,7 +724,7 @@ Panel {
                     Text {
                       textFormat: Text.PlainText
                       text: modelData.name || "Unknown Speaker"
-                      color: Color.foreground
+                      color: Commons.Color.foreground
                       font.family: Style.font.family
                       font.pixelSize: Style.font.body
                       font.bold: true
@@ -733,7 +734,7 @@ Panel {
                     Text {
                       textFormat: Text.PlainText
                       text: (modelData.model || "Google Cast") + " · " + modelData.ip
-                      color: Color.muted
+                      color: Commons.Color.muted
                       font.family: Style.font.family
                       font.pixelSize: Style.font.caption
                       elide: Text.ElideRight

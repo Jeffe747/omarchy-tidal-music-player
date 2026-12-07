@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
@@ -33,7 +34,7 @@ Item {
     width: root.dotSize
     height: root.dotSize
     radius: root.dotSize / 2
-    color: trackMouse.pressed ? Color.accent : (trackMouse.containsMouse || (root.targetList && root.targetList.moving) ? Color.foreground : Color.muted)
+    color: trackMouse.pressed ? Commons.Color.accent : (trackMouse.containsMouse || (root.targetList && root.targetList.moving) ? Commons.Color.foreground : Commons.Color.muted)
     opacity: trackMouse.pressed || trackMouse.containsMouse ? 0.95 : ((root.targetList && root.targetList.moving) ? 0.75 : 0.45)
 
     Behavior on opacity { NumberAnimation { duration: 150 } }

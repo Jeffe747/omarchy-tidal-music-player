@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
   property real iconSize: Style.font.icon
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
   implicitWidth: iconSize * 1.5
   implicitHeight: iconSize
   Shape {

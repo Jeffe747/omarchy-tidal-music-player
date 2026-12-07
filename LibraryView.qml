@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui as Ui
 
 Column {
@@ -73,7 +74,7 @@ Column {
       height: parent.height
       width: Math.max(Style.space(60), parent.width * 0.35)
       radius: height / 2
-      color: Color.accent
+      color: Commons.Color.accent
       SequentialAnimation on x {
         running: libraryProgressBar.visible
         loops: Animation.Infinite
@@ -154,7 +155,7 @@ Column {
         objectName: "tidalExploreCategory"
         textFormat: Text.PlainText
         text: root.service && root.service.explorationView === "album" ? "󰀥 ALBUM" : root.service && root.service.explorationView === "radio" ? "󰐹 SONG RADIO" : "󰝚 ARTIST"
-        color: Color.accent
+        color: Commons.Color.accent
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -164,7 +165,7 @@ Column {
         width: parent.width
         textFormat: Text.PlainText
         text: root.service ? root.service.explorationTitle : ""
-        color: Color.foreground
+        color: Commons.Color.foreground
         font.family: Style.font.family
         font.pixelSize: Style.font.title
         font.bold: true
@@ -174,7 +175,7 @@ Column {
         objectName: "tidalExploreCount"
         textFormat: Text.PlainText
         text: (root.service && root.service.explorationView === "album" ? "Album · " : root.service && root.service.explorationView === "radio" ? "Song Radio · " : "Top Tracks · ") + root.activeItems.length + " tracks"
-        color: Color.muted
+        color: Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
       }
@@ -206,7 +207,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         textFormat: Text.PlainText
         text: "Loading favorites…"
-        color: Color.muted
+        color: Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.body
       }
@@ -218,7 +219,7 @@ Column {
     width: parent.width
     textFormat: Text.PlainText
     text: !root.service ? "" : (root.service.favoritesLoading ? "Loading favorites..." : (root.service.favoritesError || "No favorite tracks yet. Add favorites in Tidal."))
-    color: root.service && root.service.favoritesError ? Color.urgent : Color.muted
+    color: root.service && root.service.favoritesError ? Commons.Color.urgent : Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -286,7 +287,7 @@ Column {
       : root.view === "explore" ? (root.service.explorationError || "No tracks found")
       : root.view === "playlists" ? (root.service.playlistsLoading ? "Loading playlists..." : (root.service.playlistsError || "No playlists found"))
       : (root.service.playlistTracksError || "No tracks found")
-    color: root.service && (root.service.searchError || root.service.explorationError || root.service.playlistsError || root.service.playlistTracksError) ? Color.urgent : Color.muted
+    color: root.service && (root.service.searchError || root.service.explorationError || root.service.playlistsError || root.service.playlistTracksError) ? Commons.Color.urgent : Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
   }
@@ -346,7 +347,7 @@ Column {
       Text {
         textFormat: Text.PlainText
         text: root.service ? "Loading more tracks (" + root.service.favorites.length + (root.service.favoritesTotal ? " / " + root.service.favoritesTotal : "") + ")…" : ""
-        color: Color.muted
+        color: Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
       }
@@ -385,7 +386,7 @@ Column {
       height: Style.spacing.popupRowHeight + Style.spacing.xxl
       radius: Style.cornerRadius
       color: root.keyboardIndex === rowIndex ? Style.hoverFill : Style.normalFill
-      Text { anchors.left: parent.left; anchors.leftMargin: Style.spacing.md; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: (pRow.rowData && pRow.rowData.title) ? pRow.rowData.title : "Untitled playlist"; color: Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; width: parent.width - Style.spacing.xxl; elide: Text.ElideRight }
+      Text { anchors.left: parent.left; anchors.leftMargin: Style.spacing.md; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: (pRow.rowData && pRow.rowData.title) ? pRow.rowData.title : "Untitled playlist"; color: Commons.Color.foreground; font.family: Style.font.family; font.pixelSize: Style.font.body; width: parent.width - Style.spacing.xxl; elide: Text.ElideRight }
       MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (pRow.rowData && pRow.rowData.uuid) root.openPlaylist(pRow.rowData.uuid) }
     }
   }
